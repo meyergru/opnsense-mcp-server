@@ -15,6 +15,7 @@ import httpx
 from opnsense_mcp.config import OPNsenseConfig
 from opnsense_mcp.firewall_catalog import FIREWALL_ENDPOINTS, FIREWALL_GETS, FIREWALL_SEARCHES, FIREWALL_WRITES
 from opnsense_mcp.mvc_catalog import MVC_ENDPOINTS, MVC_GETS, MVC_SEARCHES, MVC_WRITES
+from opnsense_mcp.result_integrity import mark_intent, response_outcome, trace
 from opnsense_mcp.tls import verification
 from opnsense_mcp.transport_errors import classify_transport_error
 
@@ -729,6 +730,7 @@ class OPNsenseAPI:
         Raises:
             WriteDisabledError: If OPNSENSE_ALLOW_WRITES is not true.
         """
+        mark_intent()
         if not self._config.allow_writes:
             msg = (
                 "Write operations disabled: OPNSENSE_MCP_READ_ONLY / per-site READ_ONLY "
@@ -738,6 +740,7 @@ class OPNsenseAPI:
 
     def require_write_operation(self, endpoint: str) -> None:
         """Authorize one known POST write before tool preflight reads or network traffic."""
+        mark_intent()
         if ("POST", endpoint) not in WRITE_OPERATIONS:
             raise WriteDisabledError(f"Unknown write operation: {endpoint}")
         self._authorize_operation("POST", endpoint)
@@ -749,6 +752,7 @@ class OPNsenseAPI:
         self._check_blocklist(self._resolve_endpoint(endpoint))
         classification = operation_effect(method, endpoint)
         if classification is OperationEffect.WRITE:
+            mark_intent()
             if (method, endpoint) not in WRITE_OPERATIONS:
                 raise WriteDisabledError(
                     "Unclassified API operation denied by read-only safety policy: "
@@ -820,7 +824,27 @@ class OPNsenseAPI:
         if path_suffix:
             path = f"{path}/{path_suffix}"
         self._check_blocklist(path)
-        return await self._request("POST", path, data=data)
+        active = trace.get()
+        if operation_effect("POST", endpoint) is not OperationEffect.WRITE or active is None:
+            return await self._request("POST", path, data=data)
+        index = len(active.attempts)
+        active.attempts.append("unknown")
+        try:
+            result = await self._request("POST", path, data=data)
+        except OPNsenseAPIError as exc:
+            if exc.status_code in (401, 403, 404, 405) or exc.code in (
+                "connect_timeout",
+                "connect_error",
+                "tls_hostname_mismatch",
+                "tls_certificate_expired",
+                "tls_certificate_not_yet_valid",
+                "tls_untrusted_ca",
+                "tls_certificate_invalid",
+            ):
+                active.attempts[index] = "blocked"
+            raise
+        active.attempts[index] = response_outcome(result)
+        return result
 
     async def get_text(self, endpoint: str) -> str:
         """Send a GET request expecting a plain-text response.
