@@ -55,7 +55,10 @@ def _is_temporary_outage(exc: Exception) -> bool:
     if isinstance(exc, OPNsenseAPIError):
         return exc.status_code in (502, 503, 504) or (
             exc.status_code == 0
-            and str(exc).startswith(("Connection failed:", "Request timed out:", "Failed to connect to OPNsense"))
+            and (
+                exc.code in ("connect_timeout", "read_timeout", "timeout", "connect_error", "transport_error")
+                or str(exc).startswith(("Connection failed:", "Request timed out:", "Failed to connect to OPNsense"))
+            )
         )
     return False
 

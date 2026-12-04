@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.8.12] - 2026-12-04
+
+### Result integrity
+- Add read completeness metadata without inferring absence from permission-scoped collections.
+- Track reviewed mutation dispatch per MCP call; distinguish blocked, noop, accepted and unknown.
+- Firmware monitoring does not claim successful completion from the shared backend log.
+- Preserve existing fields, write policy and workflow preconditions; never blindly retry unknown writes.
+- Recognize typed transport failures as temporary firmware monitoring outages.
+
 ## [0.8.11] - 2026-11-19
 
 ### MCP consumer interface contracts
