@@ -91,7 +91,11 @@ def read_completeness(result: dict[str, Any], name: str, *, is_error: bool = Fal
     visit(result, "result")
     if is_error or result.get("ok") is False or result.get("error"):
         error = result.get("error")
-        code = "permission_denied" if isinstance(error, dict) and error.get("type") == "permission_denied" else "read_failed"
+        code = (
+            "permission_denied"
+            if isinstance(error, dict) and error.get("type") == "permission_denied"
+            else "read_failed"
+        )
         add(code, "result")
     if name == "opn_system_status":
         product = result.get("product")
