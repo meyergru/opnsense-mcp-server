@@ -149,6 +149,7 @@ READ_ONLY_POST_ENDPOINTS: frozenset[str] = frozenset(
 WRITE_OPERATIONS: frozenset[tuple[str, str]] = frozenset(
     {
         ("POST", "snapshots.add"),
+        ("POST", "snapshots.del"),
         *MVC_WRITES,
         *FIREWALL_WRITES,
         ("POST", "firmware.update"),
@@ -220,6 +221,7 @@ WRITE_OPERATIONS: frozenset[tuple[str, str]] = frozenset(
 MAINTENANCE_WRITE_OPERATIONS: frozenset[tuple[str, str]] = frozenset(
     {
         ("POST", "snapshots.add"),
+        ("POST", "snapshots.del"),
         ("POST", "firmware.update"),
         ("POST", "firmware.upgrade"),
         ("POST", "firmware.reboot"),
@@ -270,6 +272,7 @@ ENDPOINT_REGISTRY: dict[str, tuple[str, str]] = {
     "snapshots.search": ("core/snapshots/search", "core/snapshots/search"),
     "snapshots.get": ("core/snapshots/get", "core/snapshots/get"),
     "snapshots.add": ("core/snapshots/add", "core/snapshots/add"),
+    "snapshots.del": ("core/snapshots/del", "core/snapshots/del"),
     # Diagnostics / Interfaces
     "interface.arp": (
         "diagnostics/interface/getArp",

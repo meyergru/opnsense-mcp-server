@@ -6,12 +6,12 @@ or future releases.
 
 ## Coverage
 
-- **301** registered logical endpoints in `ENDPOINT_REGISTRY`: 117 original/static mappings, 115 generated reviewed MVC mappings for Kea/radvd/Unbound/WireGuard (including separate Kea IPv4/IPv6 lease deletion controllers), and 69 generated reviewed Firewall 26.7 mappings.
+- **302** registered logical endpoints in `ENDPOINT_REGISTRY`: 118 original/static mappings, 115 generated reviewed MVC mappings for Kea/radvd/Unbound/WireGuard (including separate Kea IPv4/IPv6 lease deletion controllers), and 69 generated reviewed Firewall 26.7 mappings.
 - **36** dynamically constructed HAProxy resource endpoints (nine resource
   kinds × get/add/set/del), with validated resource identifiers.
 - Some logical endpoints have **multiple differently classified HTTP
   operations** (e.g. GET vs POST `core/firmware/status`).
-- **151 MCP tools** are a separate count: a single tool may call several
+- **152 MCP tools** are a separate count: a single tool may call several
   API operations, and a single operation may serve multiple tools.
 
 The current policy is defined in `api_client.py`:
@@ -38,9 +38,10 @@ OPNSENSE_MCP_MAINTENANCE_ENABLED: "false"  # must explicitly enable
 
 The default is read-only. Choosing `READ_ONLY=false` allows the reviewed WRITE
 operations for that site; unknown operations are never automatically allowed.
-`OPNSENSE_MCP_MAINTENANCE_ENABLED=true` independently allows exactly four
+`OPNSENSE_MCP_MAINTENANCE_ENABLED=true` independently allows exactly five
 reviewed POST writes on all configured sites, even when general read-only remains
-true: `snapshots.add`, `firmware.update`, `firmware.upgrade`, `firmware.reboot`.
+true. These are `snapshots.add`, `snapshots.del`, `firmware.update`,
+`firmware.upgrade` and `firmware.reboot`.
 This grants maintenance capabilities to every MCP client possessing the bearer
 token; it does not offer per-user or per-run authorization.
 
@@ -52,6 +53,7 @@ token; it does not offer per-user or per-run authorization.
 | GET `firmware.running`, `firmware.upgradestatus` | READ | Read backend execution state and log; neither confirms a specific job ID |
 | GET `snapshots.is_supported`, `snapshots.search`, `snapshots.get` | READ | Check availability, list or inspect ZFS boot environments |
 | POST `snapshots.add` | WRITE (maintenance opt-in) | Create a new boot-environment snapshot without activating it |
+| POST `snapshots.del` | WRITE (maintenance opt-in) | Permanently remove a single inactive boot environment. Requires explicit confirmation, ZFS support, one unique UUID in the current list and `active="-"` |
 | POST `firmware.update` | WRITE (maintenance opt-in) | Start regular update asynchronously; requires confirm, confirmed idle backend and fresh `status=update`, including reboot-needed updates |
 | POST `firmware.upgrade` | WRITE (maintenance opt-in) | Start major upgrade asynchronously; requires confirm, confirmed idle backend and fresh `status=upgrade` |
 | POST `firmware.reboot` | WRITE (maintenance opt-in) | Explicit reboot; requires confirm, idle backend and firmware progress reboot marker |

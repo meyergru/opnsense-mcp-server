@@ -5,7 +5,7 @@ from opnsense_mcp.server import mcp
 
 async def test_tools_expose_return_field_lineage_and_workflow_boundaries():
     tools = {tool.name: tool for tool in await mcp.list_tools()}
-    assert len(tools) == 151
+    assert len(tools) == 152
 
     def description(name: str) -> str:
         return tools[name].description
@@ -16,6 +16,12 @@ async def test_tools_expose_return_field_lineage_and_workflow_boundaries():
     assert "rows[].uuid" in description("opn_firewall_list_objects")
     assert "legacy" in description("opn_firewall_list_objects")
     assert "opn_list_snapshots" in description("opn_get_snapshot")
+    delete = tools["opn_delete_snapshot"]
+    assert "opn_list_snapshots" in delete.description
+    assert "rows[].uuid" in delete.parameters["properties"]["uuid"]["description"]
+    assert delete.parameters["properties"]["confirm"]["default"] is False
+    assert delete.annotations.destructiveHint is True
+    assert delete.annotations.readOnlyHint is False
     assert "NOT a full Proxmox QEMU" in description("opn_create_snapshot")
     assert "psk_ref" in description("opn_wireguard_generate_psk")
     assert 'status="ready"' in description("opn_firmware_update_running")

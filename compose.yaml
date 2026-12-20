@@ -23,7 +23,7 @@ services:
       OPNSENSE_MCP_MAX_RESULT_BYTES: "16384"
       # Global read-only policy for all unrelated configuration writes.
       OPNSENSE_MCP_READ_ONLY: "true"
-      # Explicit opt-in: only ZFS snapshot create, regular/major firmware update and firmware reboot.
+      # Enables ZFS snapshot creation and confirmed deletion, firmware update, upgrade and reboot.
       # Turn true only when ready to permit Qwen to perform maintenance on ALL named sites.
       OPNSENSE_MCP_MAINTENANCE_ENABLED: "false"
       # Global opt-in for unredacted config.xml in legacy stdio mode only.

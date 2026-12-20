@@ -118,7 +118,15 @@ declared in the controller source.
 | --- | --- | --- |
 | `isSupported`, `search`, `get` | Exposed | Read-only |
 | `add` | Exposed | WRITE; creates boot environment without activation |
-| `set`, `del`, `activate` | Not exposed | Changes metadata or boot environment; requires rollback and safety design |
+| `del` | Exposed | Confirmed WRITE by UUID, limited to a single inactive boot environment |
+| `set`, `activate` | Not exposed | Changes metadata or selects a boot environment |
+
+The [26.7 controller](https://github.com/opnsense/core/blob/stable/26.7/src/opnsense/mvc/app/controllers/OPNsense/Core/Api/SnapshotsController.php)
+resolves the first matching UUID and checks the active flag again during deletion.
+The [backend](https://github.com/opnsense/core/blob/stable/26.7/src/opnsense/scripts/system/bectl.py)
+can derive UUIDs from creation timestamps. The MCP tool checks the full list
+for duplicate UUIDs before issuing `POST /api/core/snapshots/del/{uuid}`.
+A concurrent change between the list and the POST remains possible.
 
 ## Firmware CVE audit: implementation and evidence limits
 

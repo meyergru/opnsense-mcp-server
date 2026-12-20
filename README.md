@@ -3,7 +3,7 @@
 **Current Compose update policy:** The checked-in `compose.yaml` now sets `com.centurylinklabs.watchtower.enable=true` so an externally managed Watchtower may replace the moving `:dev` image when a new build becomes available. This does **not** make the MCP server a background monitor, and does **not** change an existing Portainer container until the stack is redeployed. A version-pinned image or `watchtower.enable=false` remains the safer choice for manually audited deployments. Existing historical release notes describing manual rollouts refer to earlier versions of the template.
 
 
-**Release 0.8.11:** explicit consumer-facing MCP contracts for UUID provenance, resource selectors, firmware states and snapshot types. No new write authority. FastMCP >=4.1,<5; current Compose permits external Watchtower updates.
+**Release 0.8.13** adds `opn_delete_snapshot`. Existing deployments with general write access or `OPNSENSE_MCP_MAINTENANCE_ENABLED=true` gain permission to delete inactive boot environments with explicit confirmation. Review this change before updating.
 
 A Python [FastMCP](https://gofastmcp.com/) server for connecting MCP-compatible AI clients, including **OpenWebUI**, to several **named OPNsense firewalls** over their REST APIs. This is a fork of [lucamarien/opnsense-mcp-server](https://github.com/lucamarien/opnsense-mcp-server), with the original MIT license retained.
 
@@ -24,13 +24,13 @@ A Python [FastMCP](https://gofastmcp.com/) server for connecting MCP-compatible 
 > decision to trust the source, dependencies, runtime and clients. If that trust
 > is not justified, **do not deploy or connect this server to any firewall**.
 
-**151 MCP tools:** including single-site Kea, radvd, Unbound, WireGuard and Firewall 26.7 resource operations; see the [tool reference](#available-tools-151).
+**152 MCP tools:** including single-site Kea, radvd, Unbound, WireGuard and Firewall 26.7 resource operations; see the [tool reference](#available-tools-152).
 
 ## MCP tool parameter contract (reviewed in 0.8.11)
 
-All 150 site-bound tools now expose explicit parameter descriptions through
+All 151 site-bound tools now expose explicit parameter descriptions through
 their generated MCP input schemas, not just prose in this README. A regression
-test checks all 151 registered tools, including the non-site-bound
+test checks all 152 registered tools, including the non-site-bound
 `opn_list_targets`, verifying for **every parameter** the presence of
 machine-readable help and the correct JSON Schema `required` setting.
 The semantic contract now also states which *output field* supplies a
@@ -116,18 +116,7 @@ CI runs pytest, Ruff, mypy, security/dependency checks and a real Docker HTTP sm
 2. Review [compose.yaml](compose.yaml), then paste it into a **Portainer Web editor Stack** (not a Git-backed Stack) on your dedicated `mcp` VM.
 3. Configure `OPNSENSE_SITES` and the matching `OPNSENSE_<SITE>_URL`, `_API_KEY`, `_API_SECRET`, `_VERIFY_SSL` variables in the Stack. No separate TOML or secrets files are required.
 4. Generate a random 64-character hexadecimal MCP token with `openssl rand -hex 32`; enter it as `OPNSENSE_MCP_AUTH_TOKEN`.
-5. After CI succeeds, start the [manual GHCR release workflow](.github/workflows/publish-ghcr.yml) on **`main`** (Actions → Publish reviewed MCP image to GHCR → Run workflow). For this release it publishes `ghcr.io/meyergru/opnsense-mcp-server:0.8.6`, the commit-specific `sha-<commit>` image, and the compatibility tag `:dev`, then creates GitHub pre-release `v0.8.6` with changelog notes. Pushing/merging alone publishes nothing; each version can be released only once. Prefer a commit-specific tag or digest for deployments.
-The Compose template uses the **mutable** `:dev` alias, which is updated only
-by a manually successful GHCR release. This lets you leave the image line
-unchanged between versions. **Portainer itself does not automatically replace an already running container**.
-The current Compose permits Watchtower updates of the moving :dev tag; when a
-Watchtower instance monitors it, the container may be recreated automatically.
-Without Watchtower, pull and redeploy the image manually. To pin/rollback to a reviewed
-version instead, replace `:dev` with its immutable version tag or digest.
-`OPNSENSE_MCP_MAINTENANCE_ENABLED=false` still forbids the approved
-firmware/snapshot maintenance writes, even with powerful upstream API credentials.
-The image tag itself never grants operation privileges.
-
+5. Select a published image. The [release workflow](.github/workflows/publish-ghcr.yml) publishes each release under its version, the commit-specific `sha-<commit>` tag and the moving `:dev` tag. The Compose template uses `:dev`. Watchtower may update monitored containers automatically. For a manual rollout, pull and redeploy in Portainer. Pin a version or digest for controlled updates.
 6. Before starting against live firewalls, enforce VM-level inbound and outbound restrictions and the OPNsense API privileges.
 7. In OpenWebUI, configure a **Streamable HTTP MCP** connection to `http://<mcp-host>:8000/mcp` with header `Authorization: Bearer <MCP_TOKEN>`. Internal DNS must resolve `mcp` if you use that hostname.
 8. Use `opn_list_targets()`, then a harmless check such as `opn_system_status(site="local")`.
@@ -141,7 +130,7 @@ environment:
   OPNSENSE_MCP_PORT: "8000"
   OPNSENSE_MCP_MAX_RESULT_BYTES: "16384"
   OPNSENSE_MCP_READ_ONLY: "true"
-  OPNSENSE_MCP_MAINTENANCE_ENABLED: "false"  # opt-in: snapshot/update/upgrade/reboot only
+  OPNSENSE_MCP_MAINTENANCE_ENABLED: "false"  # opt-in for snapshot creation/deletion, updates, upgrades and reboot
   OPNSENSE_MCP_ALLOW_SENSITIVE: "false"  # global; no raw XML export over HTTP
   OPNSENSE_MCP_AUTH_TOKEN: "replace-with-64-random-hex-characters"
 
@@ -170,7 +159,7 @@ environment:
 | `OPNSENSE_MCP_AUTH_TOKEN` | *none* | Required for HTTP; 32–256 permitted ASCII token characters. |
 | `OPNSENSE_MCP_MAX_RESULT_BYTES` | `16384` | Tool response limit, 1,024–131,072 bytes. |
 | `OPNSENSE_MCP_READ_ONLY` | `true` | Global read-only policy for all named targets. |
-| `OPNSENSE_MCP_MAINTENANCE_ENABLED` | `false` | Opt in to four reviewed maintenance writes without enabling other writes. Global to all named sites. |
+| `OPNSENSE_MCP_MAINTENANCE_ENABLED` | `false` | Opt in to five reviewed maintenance writes, including snapshot deletion. Applies to all named sites. |
 | `OPNSENSE_<SITE>_READ_ONLY` | *inherits global* | Optional per-site override (`true` / `false`). |
 | `OPNSENSE_MCP_ALLOW_SENSITIVE` | `false` | Allow `include_sensitive=true` in config tools; applies to all targets. |
 | `OPNSENSE_SITES` | *unset* | Comma-separated names, e.g. `local,remote`. |
@@ -206,7 +195,7 @@ opnsense-mcp
 
 Do **not** use the original author's `uhlenheide` Docker Hub image for this fork.
 
-## Available Tools (151)
+## Available Tools (152)
 
 ### Target selection (1 tool)
 
@@ -227,7 +216,7 @@ Do **not** use the original author's `uhlenheide` Docker Hub image for this fork
 | `opn_get_config_section` | Raw config-section lookup; **blocked for HTTP clients**. Legacy stdio only. |
 | `opn_mcp_info` | MCP server version, write mode status, detected OPNsense version, API style, and whether firewall writes still get savepoint/rollback protection |
 
-### ZFS snapshots (4 tools)
+### ZFS snapshots (5 tools)
 
 | Tool | Description |
 | --- | --- |
@@ -235,6 +224,22 @@ Do **not** use the original author's `uhlenheide` Docker Hub image for this fork
 | `opn_list_snapshots` | List snapshots and boot/active states. Read-only. |
 | `opn_get_snapshot` | Inspect an existing snapshot by UUID. Read-only. |
 | `opn_create_snapshot` | Create one named snapshot. **WRITE**; verifies ZFS support, never activates it, no reboot. Caller verifies creation separately. |
+| `opn_delete_snapshot` | Permanently delete one inactive ZFS boot environment by UUID. Requires write or maintenance permission and `confirm=true`. |
+
+Use `opn_list_snapshots(site=…)` to check the name and boot state. Copy the
+selected `rows[].uuid` from that site. Only `active="-"` qualifies for deletion.
+The tool checks ZFS support and requires a fresh, complete list with exactly
+one matching UUID. The OPNsense API account must have access to the snapshot
+support, search and delete actions.
+
+```json
+{"site":"lab","uuid":"123e4567-e89b-32d3-a456-426614174000","confirm":true}
+```
+
+Check `opn_list_snapshots` again after the call. Acknowledgement
+(`mutation_status="accepted"`) means OPNsense accepted the request.
+If the response is lost, inspect the current state before deciding how
+to proceed. Never automatically repeat a deletion.
 
 ### Firmware maintenance (10 tools)
 
@@ -350,7 +355,7 @@ controller-by-controller omissions and risks, see
 
 ### Kea, radvd, Unbound and WireGuard MVC objects (35 tools)
 
-The new MVC tools provide **single-site** list/get/add/patch/delete operations. Qwen selects sites and orders cross-site changes; the MCP server does not execute an implicit multi-site workflow. General writes honor the global and per-site `READ_ONLY` controls; the four explicitly allowlisted maintenance writes require their separate opt-in and never automatically reconfigure unrelated services.
+The new MVC tools provide **single-site** list/get/add/patch/delete operations. Qwen selects sites and orders cross-site changes; the MCP server does not execute an implicit multi-site workflow. General writes honor the global and per-site `READ_ONLY` controls; the five explicitly allowlisted maintenance writes require their separate opt-in and never automatically reconfigure unrelated services.
 
 | Area | Tools |
 | --- | --- |
@@ -419,11 +424,11 @@ HAProxy inspection and legacy administration tools (requires os-haproxy plugin).
 
 ## Read-only policy and legacy write functions
 
-In **named-target mode**, `OPNSENSE_MCP_READ_ONLY=true` (default) prevents all general configuration writes on every site. A separate global `OPNSENSE_MCP_MAINTENANCE_ENABLED=true` permits *only* snapshot creation, regular firmware update, major firmware upgrade and firmware reboot, all still requiring tool-specific guards and confirmation. The optional `OPNSENSE_<SITE>_READ_ONLY` setting overrides the global choice for one explicitly named target. For example, `OPNSENSE_LOCAL_READ_ONLY=false` permits write-classified operations *only on `local`* when the global setting is true. The user must deliberately opt into this risk; the MCP bearer token grants access to the entire server and is **not** a per-user authorization mechanism.
+In **named-target mode**, `OPNSENSE_MCP_READ_ONLY=true` (default) prevents all general configuration writes on every site. A separate global `OPNSENSE_MCP_MAINTENANCE_ENABLED=true` permits *only* snapshot creation, confirmed deletion of inactive snapshots, regular firmware update, major firmware upgrade and firmware reboot, all still requiring tool-specific guards and confirmation. The optional `OPNSENSE_<SITE>_READ_ONLY` setting overrides the global choice for one explicitly named target. For example, `OPNSENSE_LOCAL_READ_ONLY=false` permits write-classified operations *only on `local`* when the global setting is true. The user must deliberately opt into this risk; the MCP bearer token grants access to the entire server and is **not** a per-user authorization mechanism.
 
 The API client explicitly classifies **operations**, not HTTP methods: a read or diagnostic operation can use GET or POST. A potentially mutating operation is denied before any network request in read-only mode, even when it uses GET. **Unknown operations are denied on all sites**, including those deliberately configured as writable. The complete reviewed operation catalogue and exceptions are described in [API operation policy](docs/api-operation-policy.md). Read-only classification includes limited diagnostics such as the firmware repository check, which refreshes probe metadata but does not install packages.
 
-The firmware update check (`opn_check_firmware_updates`) is allowed without write permission: it refreshes metadata without installing packages. The four reviewed maintenance WRITE operations require either normal write access or the explicit `OPNSENSE_MCP_MAINTENANCE_ENABLED=true` opt-in; the latter never unlocks any other configuration changes.
+The firmware update check (`opn_check_firmware_updates`) is allowed without write permission: it refreshes metadata without installing packages. The five reviewed maintenance WRITE operations require either normal write access or the explicit `OPNSENSE_MCP_MAINTENANCE_ENABLED=true` opt-in; the latter never unlocks any other configuration changes.
 
 Other write tools remain visible in the inherited tool catalog but are **not executable on read-only targets**. If a site is explicitly configured as writable, these tools become callable subject to the absolute endpoint blocklist, target API permissions, and individual tool checks; OPNsense 26.7+ has no automatic firewall rollback. Some state-changing diagnostics (such as job-based ping/traceroute) can also be denied by the central policy, until they have been individually reviewed.
 
@@ -547,7 +552,7 @@ display label or depend on the underlying OPNsense API's conventions.
 | Kea `uuid`, `resource` | `opn_kea_list(resource).rows[].uuid`, repeat same `resource` | Object UUID is not MAC/IP or live DHCP lease ID |
 | Unbound `uuid`, `resource` | `opn_unbound_list(resource).rows[].uuid`, repeat `resource` | Object ID is not DNS hostname |
 | Firewall `uuid`, `kind` | `opn_firewall_list_objects(kind).rows[].uuid`, repeat `kind` | Legacy/automatic rule rows are not editable |
-| ZFS snapshot `uuid` | Exact UUID from `opn_list_snapshots` | Not the snapshot name, not a PVE QEMU snapshot |
+| ZFS snapshot `uuid` | Exact `rows[].uuid` from `opn_list_snapshots` on the same site | Not the snapshot name, not a PVE QEMU snapshot |
 | WireGuard `psk_ref` | `opn_wireguard_generate_psk().psk_ref` | Opaque reference expires in 1800 seconds |
 
 MVC get tools return the installed version's model fields; callers must

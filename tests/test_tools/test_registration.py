@@ -19,6 +19,7 @@ class TestToolRegistration:
             "opn_list_snapshots",
             "opn_get_snapshot",
             "opn_create_snapshot",
+            "opn_delete_snapshot",
             "opn_firmware_update_running",
             "opn_firmware_update_progress",
             "opn_monitor_firmware_update",
@@ -180,7 +181,7 @@ class TestToolRegistration:
         from opnsense_mcp.server import mcp
 
         tools = await mcp.list_tools()
-        assert len(tools) == 151, f"Expected 151 tools, got {len(tools)}"
+        assert len(tools) == 152, f"Expected 152 tools, got {len(tools)}"
 
     async def test_every_opnsense_tool_has_site_parameter(self):
         """Every site-bound tool must expose an explicit target selector."""

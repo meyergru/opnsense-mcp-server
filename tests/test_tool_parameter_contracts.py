@@ -33,7 +33,7 @@ MODULES = (
 
 async def test_every_tool_parameter_is_described_and_requiredness_matches_python_signature() -> None:
     registered = {tool.name: tool for tool in await mcp.list_tools()}
-    assert len(registered) == 151, "Review all newly added or removed tools"
+    assert len(registered) == 152, "Review all newly added or removed tools"
 
     targets = registered["opn_list_targets"]
     assert not targets.parameters.get("properties", {})

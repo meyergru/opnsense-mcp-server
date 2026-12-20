@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.8.13] - 2026-12-20
+
+### OPNsense ZFS snapshot deletion
+
+- Add `opn_delete_snapshot` for one inactive boot environment. Select `rows[].uuid` from `opn_list_snapshots` on the same site and pass `confirm=true`.
+- **Permission change.** Sites with general writes or the existing global `OPNSENSE_MCP_MAINTENANCE_ENABLED=true` opt-in can now delete snapshots. Both permissions remain off by default.
+- Check ZFS support, the full snapshot list, UUID uniqueness and `active="-"` immediately before sending the request. The server never retries a deletion automatically. Verify the resulting state with `opn_list_snapshots`.
+
 ## [0.8.12] - 2026-12-04
 
 ### Result integrity

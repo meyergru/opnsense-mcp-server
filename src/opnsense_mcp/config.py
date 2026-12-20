@@ -9,7 +9,7 @@ Environment variables:
     OPNSENSE_MCP_ALLOW_SENSITIVE: Permit include_sensitive=true on config tools
         (default: false)
     OPNSENSE_MCP_READ_ONLY: Default read-only policy for named targets (default: true)
-    OPNSENSE_MCP_MAINTENANCE_ENABLED: Allow four reviewed maintenance writes (default: false)
+    OPNSENSE_MCP_MAINTENANCE_ENABLED: Allow reviewed snapshot and firmware writes (default: false)
     OPNSENSE_<SITE>_READ_ONLY: Optional site override of global read-only policy
 """
 

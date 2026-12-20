@@ -152,7 +152,7 @@ async def test_limited_diagnostics_allowed_in_read_only_mode(mock_api, endpoint)
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "endpoint",
-    ["snapshots.add", "firmware.update", "firmware.upgrade", "firmware.reboot"],
+    ["snapshots.add", "snapshots.del", "firmware.update", "firmware.upgrade", "firmware.reboot"],
 )
 async def test_maintenance_allowlist_allows_only_reviewed_post_endpoints(mock_api, endpoint):
     mock_api._config = replace(mock_api._config, maintenance_enabled=True)
@@ -176,7 +176,10 @@ async def test_maintenance_does_not_enable_other_writes(mock_api, endpoint):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("endpoint", ["firmware.update", "firmware.upgrade", "firmware.reboot", "snapshots.add"])
+@pytest.mark.parametrize(
+    "endpoint",
+    ["firmware.update", "firmware.upgrade", "firmware.reboot", "snapshots.add", "snapshots.del"],
+)
 async def test_maintenance_opt_in_disabled_by_default(mock_api, endpoint):
     with pytest.raises(WriteDisabledError, match="read-only"):
         await mock_api.post(endpoint)
@@ -187,6 +190,7 @@ def test_maintenance_operations_are_finite_and_classified():
     assert MAINTENANCE_WRITE_OPERATIONS <= WRITE_OPERATIONS
     assert MAINTENANCE_WRITE_OPERATIONS == {
         ("POST", "snapshots.add"),
+        ("POST", "snapshots.del"),
         ("POST", "firmware.update"),
         ("POST", "firmware.upgrade"),
         ("POST", "firmware.reboot"),
