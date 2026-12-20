@@ -20,8 +20,8 @@ async def test_tools_expose_return_field_lineage_and_workflow_boundaries():
     assert "opn_list_snapshots" in delete.description
     assert "rows[].uuid" in delete.parameters["properties"]["uuid"]["description"]
     assert delete.parameters["properties"]["confirm"]["default"] is False
-    assert delete.annotations.destructiveHint is True
-    assert delete.annotations.readOnlyHint is False
+    assert delete.annotations.destructive_hint is True
+    assert delete.annotations.read_only_hint is False
     assert "NOT a full Proxmox QEMU" in description("opn_create_snapshot")
     assert "psk_ref" in description("opn_wireguard_generate_psk")
     assert 'status="ready"' in description("opn_firmware_update_running")

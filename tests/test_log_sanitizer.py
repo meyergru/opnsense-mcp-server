@@ -29,3 +29,8 @@ def test_filter_discards_known_upstream_traceback_wrapped_by_fastmcp() -> None:
 
 def test_filter_does_not_hide_unexpected_programming_errors() -> None:
     assert ExpectedToolErrorFilter().filter(_record(RuntimeError("bug"))) is True
+
+
+def test_filter_accepts_explicitly_disabled_exception_info() -> None:
+    record = logging.LogRecord("fastmcp.server.server", logging.INFO, __file__, 1, "Ready", (), False)
+    assert ExpectedToolErrorFilter().filter(record) is True

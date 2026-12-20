@@ -12,7 +12,7 @@ class ExpectedToolErrorFilter(logging.Filter):
     """Keep genuine server exceptions; suppress raw upstream exception details."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        if record.exc_info is None:
+        if not record.exc_info:
             return True
         current: BaseException | None = record.exc_info[1]
         visited: set[int] = set()

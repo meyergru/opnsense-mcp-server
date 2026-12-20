@@ -97,7 +97,7 @@ async def opn_create_snapshot(ctx: Context, name: str, site: SiteName = "", note
     return await api.post("snapshots.add", {"name": name, "note": note})
 
 
-@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False))
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False))
 async def opn_delete_snapshot(
     ctx: Context,
     uuid: str,
